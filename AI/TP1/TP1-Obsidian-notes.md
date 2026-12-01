@@ -89,7 +89,7 @@ from numpy import sqrt
 
 def distance_euc(v1, v2):
 
-  return sqrt(((v1 - v2) ** 2).sum())
+  return sqrt(((v1 - v2) ** 2).s um())
 
 ```
 
