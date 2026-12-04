@@ -7,5 +7,5 @@
     "downscalePercent": 100
   },
   "showUnsupportedFiles": true,
-  "readableLineLength": true
+  "readableLineLength": false
 }
