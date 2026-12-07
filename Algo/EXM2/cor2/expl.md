@@ -81,4 +81,4 @@ $$N(s)=\{s_1,s_2,\dots,s_k\}$$
 2. **Recherche locale** : on améliore $s$ pour obtenir $s'$.
 3. **Mise à jour** : si $f(s')<f(s^*)$, alors $s^*\leftarrow s'$.
 
-![[Pasted image 20261123162948.png]]
+![[Pasted image 20261123162948.png|1058]]
