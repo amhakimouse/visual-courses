@@ -54,8 +54,9 @@ La liste taboue $T$ de longueur fixe $L$ est gérée comme une file **FIFO** (Fi
 |**Gestion**|File FIFO simple|File FIFO de mouvements inverses|
 ![[Pasted image 20261201101419.png]]
 
-**Nombre de voisins 2-opt** :
-$$\frac{n(n-3)}{2}$$
+# **Nombre de voisins 2-opt** :
+$$\frac{n(n-3)}{2} \  \ \  \ (n: nbr \ de \ sommet)$$
+
 
 
 ### Comparaison : Intensification vs. Diversification
