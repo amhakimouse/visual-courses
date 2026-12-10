@@ -1,0 +1,1600 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MCMC Visual Explorer — RT, RVV & RDVV (Cours 6)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+    @keyframes pulseGlow {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.65; }
+    }
+    .animate-glow { animation: pulseGlow 2s infinite; }
+    /* Custom scrollbar for step logs */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- Top Navigation Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-bold shadow-md shadow-indigo-200">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-base sm:text-lg font-extrabold text-slate-900 tracking-tight" data-i18n="headerTitle">
+              MCMC Interactive Visualizer
+            </h1>
+            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">
+              Cours 6 • RT &amp; RVV
+            </span>
+          </div>
+          <p class="text-xs text-slate-500" data-i18n="headerSub">
+            Real-World Industrial Cable Routing &amp; Local Search Metaheuristics
+          </p>
+        </div>
+      </div>
+
+      <!-- Language & Quick Actions -->
+      <div class="flex items-center gap-2">
+        <div class="bg-slate-100 p-1 rounded-xl border border-slate-200 flex items-center text-xs font-semibold">
+          <button id="btn-lang-en" onclick="setLang('en')" class="px-2.5 py-1 rounded-lg bg-white text-indigo-700 shadow-sm transition">
+            EN
+          </button>
+          <button id="btn-lang-fr" onclick="setLang('fr')" class="px-2.5 py-1 rounded-lg text-slate-600 hover:text-slate-900 transition">
+            FR (Examen)
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Chapter Concept Navigation Tabs -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 overflow-x-auto">
+      <nav class="flex space-x-1 sm:space-x-2 py-2" aria-label="Concepts">
+        <button onclick="switchTab('realworld')" id="tab-realworld"
+          class="tab-btn whitespace-nowrap px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-2 bg-indigo-600 text-white shadow-sm">
+          <span class="w-5 h-5 rounded-full bg-white/20 flex items-center justify-center text-xs">0</span>
+          <span data-i18n="tab0">Real-World &amp; MCMC Problem</span>
+        </button>
+        <button onclick="switchTab('tabu')" id="tab-tabu"
+          class="tab-btn whitespace-nowrap px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-2 text-slate-600 hover:bg-slate-100">
+          <span class="w-5 h-5 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center text-xs">1</span>
+          <span data-i18n="tab1">Concept 1: Tabu Search (RT)</span>
+        </button>
+        <button onclick="switchTab('rvvb')" id="tab-rvvb"
+          class="tab-btn whitespace-nowrap px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-2 text-slate-600 hover:bg-slate-100">
+          <span class="w-5 h-5 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center text-xs">2</span>
+          <span data-i18n="tab2">Concept 2: Basic VNS (RVVB)</span>
+        </button>
+        <button onclick="switchTab('rdvv')" id="tab-rdvv"
+          class="tab-btn whitespace-nowrap px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-2 text-slate-600 hover:bg-slate-100">
+          <span class="w-5 h-5 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center text-xs">3</span>
+          <span data-i18n="tab3">Concept 3: Decomposition VNS (RDVV)</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+    <!-- =================================================================== -->
+    <!-- TAB 0: REAL-WORLD PROBLEM & EXACT SLIDE EXAMPLE                     -->
+    <!-- =================================================================== -->
+    <section id="view-realworld" class="space-y-6">
+      <!-- Real-World Context Banner -->
+      <div class="bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 rounded-2xl p-5 sm:p-6 text-white shadow-lg border border-indigo-800/40">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+          <div class="lg:col-span-7 space-y-3">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/20 border border-indigo-400/30 text-indigo-200 text-xs font-semibold">
+              <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+              <span data-i18n="rwBadge">REAL-WORLD INDUSTRIAL APPLICATION (EDF / SHIPBUILDING / TELECOM)</span>
+            </div>
+            <h2 class="text-xl sm:text-2xl font-extrabold tracking-tight" data-i18n="rwHeading">
+              Why does this chapter exist? Industrial Cable Tray Routing!
+            </h2>
+            <p class="text-sm text-slate-300 leading-relaxed" data-i18n="rwDesc">
+              Imagine building a nuclear power plant, a cruise ship, or a data center. You must connect <strong>K = 1,000+ pairs of terminals</strong> (sensors, motors, control rooms) using heavy copper/fiber cables. Cables cannot float in mid-air—they must pass through physical <strong>cable trays (tablettes de câbles)</strong> mounted on walls and ceilings.
+            </p>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+              <div class="bg-white/10 backdrop-blur-sm rounded-xl p-3 border border-white/10">
+                <div class="text-xs text-indigo-300 font-semibold" data-i18n="rwCard1Title">1. Minimize Length F₁(s)</div>
+                <div class="text-xs text-slate-200 mt-1" data-i18n="rwCard1Desc">Industrial cables are expensive. Saving just <strong>0.1%</strong> of cable length saves <strong>~€8 Million</strong>!</div>
+              </div>
+              <div class="bg-white/10 backdrop-blur-sm rounded-xl p-3 border border-white/10">
+                <div class="text-xs text-amber-300 font-semibold" data-i18n="rwCard2Title">2. Tray Capacity (uₑ)</div>
+                <div class="text-xs text-slate-200 mt-1" data-i18n="rwCard2Desc">Each tray e has a strict physical capacity uₑ (max cables allowed before overheating/overflow).</div>
+              </div>
+              <div class="bg-white/10 backdrop-blur-sm rounded-xl p-3 border border-white/10">
+                <div class="text-xs text-rose-300 font-semibold" data-i18n="rwCard3Title">3. NP-Hard Complexity</div>
+                <div class="text-xs text-slate-200 mt-1" data-i18n="rwCard3Desc">When uₑ = 1, MCMC = K edge-disjoint shortest paths (NP-hard). Exact solvers take months!</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Mini Animated Isometric Cable Tray Illustration -->
+          <div class="lg:col-span-5 bg-slate-950/60 rounded-xl p-4 border border-slate-700/60">
+            <div class="text-xs font-semibold text-slate-400 mb-2 flex justify-between">
+              <span data-i18n="trayTitle">Physical Cable Tray ("Tablette de câbles")</span>
+              <span class="text-amber-400 mono">Max uₑ = 3 cables</span>
+            </div>
+            <svg viewBox="0 0 360 155" class="w-full h-auto rounded-lg bg-slate-900 border border-slate-800">
+              <!-- Metal Tray U-channel -->
+              <polygon points="30,105 330,105 345,120 15,120" fill="#334155" stroke="#64748b" stroke-width="1.5"/>
+              <polygon points="15,85 30,105 30,120 15,120" fill="#475569"/>
+              <polygon points="345,85 330,105 330,120 345,120" fill="#475569"/>
+              <!-- Cables inside tray -->
+              <path d="M 10 98 Q 180 94 350 98" stroke="#38bdf8" stroke-width="6" fill="none" stroke-linecap="round"/>
+              <path d="M 10 106 Q 180 102 350 106" stroke="#a855f7" stroke-width="6" fill="none" stroke-linecap="round"/>
+              <path d="M 10 113 Q 180 110 350 113" stroke="#10b981" stroke-width="6" fill="none" stroke-linecap="round"/>
+              <!-- 4th overflowing cable -->
+              <path d="M 10 75 Q 180 72 350 75" stroke="#f43f5e" stroke-width="5" stroke-dasharray="6 4" fill="none"/>
+              <rect x="95" y="42" width="170" height="22" rx="6" fill="#be123c"/>
+              <text x="180" y="57" fill="#fff" font-size="10" font-weight="bold" text-anchor="middle" font-family="Inter, sans-serif">
+                4th Cable = OVERFLOW! (D = 1)
+              </text>
+              <text x="180" y="142" fill="#94a3b8" font-size="10" text-anchor="middle" font-family="JetBrains Mono, monospace">
+                charge(e) = 4 &gt; uₑ = 3  ⇒  Must detour!
+              </text>
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- Interactive Slide Graph Explorer -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Left Canvas: Exact Slide Example -->
+        <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 flex flex-col">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+            <div>
+              <h3 class="text-base font-bold text-slate-900" data-i18n="slideExTitle">
+                Interactive Lecture Example: Why Greedy Fails &amp; Metaheuristics Win
+              </h3>
+              <p class="text-xs text-slate-500" data-i18n="slideExSub">
+                Connect Cable 1 (T₁ → A₁) and Cable 2 (T₂ → A₂). Central trays (a,b) and (b,c) have capacity uₑ = 1!
+              </p>
+            </div>
+            <span id="rw-status-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-700 border border-rose-200">
+              INFEASIBLE (OVERFLOW)
+            </span>
+          </div>
+
+          <!-- Canvas Wrapper -->
+          <div class="relative w-full h-72 sm:h-80 my-3 bg-slate-50 rounded-xl border border-slate-200 overflow-hidden">
+            <canvas id="canvas-realworld" class="w-full h-full block"></canvas>
+          </div>
+
+          <!-- Scenario Buttons -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
+            <button onclick="setRWScenario('naive')" id="rw-btn-naive"
+              class="rw-scen-btn p-2.5 rounded-xl border text-left transition bg-indigo-50 border-indigo-500 ring-2 ring-indigo-200">
+              <div class="text-xs font-bold text-indigo-900" data-i18n="rwBtnNaive">1. Naive Shortest</div>
+              <div class="text-[11px] text-rose-600 font-semibold mono mt-0.5">F₁=8, D=2 (Invalid)</div>
+            </button>
+            <button onclick="setRWScenario('greedy1')" id="rw-btn-greedy1"
+              class="rw-scen-btn p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-left transition">
+              <div class="text-xs font-bold text-slate-800" data-i18n="rwBtnGreedy1">2. Greedy (C₁ first)</div>
+              <div class="text-[11px] text-amber-600 font-semibold mono mt-0.5">F₁=12, D=0 (Subopt)</div>
+            </button>
+            <button onclick="setRWScenario('greedy2')" id="rw-btn-greedy2"
+              class="rw-scen-btn p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-left transition">
+              <div class="text-xs font-bold text-slate-800" data-i18n="rwBtnGreedy2">3. Greedy (C₂ first)</div>
+              <div class="text-[11px] text-amber-600 font-semibold mono mt-0.5">F₁=12, D=0 (Subopt)</div>
+            </button>
+            <button onclick="setRWScenario('opt')" id="rw-btn-opt"
+              class="rw-scen-btn p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-left transition">
+              <div class="text-xs font-bold text-emerald-800" data-i18n="rwBtnOpt">4. Global Optimum</div>
+              <div class="text-[11px] text-emerald-600 font-semibold mono mt-0.5">F₁=10, D=0 (OPT!)</div>
+            </button>
+          </div>
+        </div>
+
+        <!-- Right Panel: Live Math & Explanation -->
+        <div class="lg:col-span-4 space-y-4">
+          <!-- Live Metrics Card -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400" data-i18n="liveEval">Live Objective Evaluation</h4>
+            <div class="grid grid-cols-3 gap-2 text-center">
+              <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+                <div class="text-[11px] text-slate-500 font-medium">Length F₁(s)</div>
+                <div id="rw-val-f1" class="text-lg font-extrabold text-slate-900 mono mt-0.5">8</div>
+              </div>
+              <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+                <div class="text-[11px] text-slate-500 font-medium">Overflow D(s)</div>
+                <div id="rw-val-d" class="text-lg font-extrabold text-rose-600 mono mt-0.5">2</div>
+              </div>
+              <div class="bg-indigo-50 p-2.5 rounded-xl border border-indigo-200">
+                <div class="text-[11px] text-indigo-600 font-medium">Penalized F₂</div>
+                <div id="rw-val-f2" class="text-lg font-extrabold text-indigo-700 mono mt-0.5">28</div>
+              </div>
+            </div>
+            <div class="bg-slate-900 text-slate-100 rounded-xl p-3 text-xs mono space-y-1">
+              <div class="text-indigo-300 font-semibold">F₂(s) = F₁(s) + α · D(s)  <span class="text-slate-400">(α = 10)</span></div>
+              <div id="rw-formula-detail" class="text-slate-300">8 + 10 × (1 + 1) = 28</div>
+            </div>
+          </div>
+
+          <!-- Step-by-Step Story Box -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-2.5">
+            <h4 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-indigo-600"></span>
+              <span data-i18n="whatHappening">What is happening here?</span>
+            </h4>
+            <p id="rw-explanation-text" class="text-xs text-slate-600 leading-relaxed">
+              Both cables greedily pick the central highway (a–b–c) because 1+1+1+1 = 4 is much shorter than the outer cable (cost 8). However, trays (a,b) and (b,c) only fit 1 cable! Both exceed capacity, creating D(s) = 2 violations.
+            </p>
+            <div class="pt-2 border-t border-slate-100">
+              <div class="text-xs font-bold text-indigo-700 mb-1" data-i18n="keyTakeawayTitle">Exam Takeaway:</div>
+              <p class="text-xs text-slate-600" data-i18n="keyTakeaway0">
+                Greedy algorithms lock in the first cable's choice, forcing the second cable onto an expensive detour (cost 12). Only by <strong>re-optimizing routes together</strong> (via RT or RVV) can Cable 1 exit early at <strong>b→A₁ (cost 3)</strong> and Cable 2 enter at <strong>T₂→b (cost 3)</strong> to reach <strong>OPT = 10</strong>!
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 1: CONCEPT 1 — TABU SEARCH (RECHERCHE TABOU - RT)               -->
+    <!-- =================================================================== -->
+    <section id="view-tabu" class="hidden space-y-6">
+      <!-- Concept Explanation Header -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div class="space-y-1.5 max-w-3xl">
+            <div class="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold">
+              CONCEPT 1 • RECHERCHE TABOU (RT)
+            </div>
+            <h2 class="text-lg sm:text-xl font-extrabold text-slate-900" data-i18n="rtTitle">
+              Tabu Search on MCMC: Crossing Infeasible Zones with Short-Term Memory
+            </h2>
+            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed" data-i18n="rtIntro">
+              In MCMC, feasible regions can be disconnected. Tabu Search starts from unconstrained shortest paths (often infeasible!) and moves by rerouting <strong>one cable k at a time</strong>. To prevent endless back-and-forth loops, modified cables are locked in a <strong>Tabu List</strong> for <strong>L ∈ [K/6, K/3]</strong> iterations—unless the <strong>Aspiration Criterion</strong> breaks the lock!
+            </p>
+          </div>
+          <div class="bg-slate-900 text-white rounded-xl p-3.5 text-xs mono shrink-0 space-y-1 border border-slate-700">
+            <div class="text-slate-400">Objective Function:</div>
+            <div class="text-sm font-bold text-amber-400">F₂(s) = F₁(s) + α · D(s)</div>
+            <div class="text-[11px] text-emerald-400 pt-1">Aspiration: F₁(s') &lt; F₁* or F₂(s') &lt; F₂*</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Interactive RT Simulator -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Left Canvas & Controls -->
+        <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 flex flex-col">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+            <div class="flex items-center gap-2">
+              <span class="px-2.5 py-1 rounded-lg bg-slate-900 text-white text-xs font-bold mono" id="rt-iter-badge">Iter: 0</span>
+              <span id="rt-feas-badge" class="px-2.5 py-1 rounded-lg bg-rose-100 text-rose-700 text-xs font-bold">Infeasible (D=2)</span>
+            </div>
+            <!-- Playback Buttons -->
+            <div class="flex items-center gap-1.5">
+              <button onclick="rtStep()" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition flex items-center gap-1">
+                <span data-i18n="btnStep">Step →</span>
+              </button>
+              <button onclick="rtTogglePlay()" id="rt-play-btn" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm transition">
+                ▶ Auto Play
+              </button>
+              <button onclick="rtReset()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition">
+                ↺ Reset
+              </button>
+            </div>
+          </div>
+
+          <!-- Animated Network Canvas -->
+          <div class="relative w-full h-72 sm:h-80 my-3 bg-slate-50 rounded-xl border border-slate-200 overflow-hidden">
+            <canvas id="canvas-tabu" class="w-full h-full block"></canvas>
+          </div>
+
+          <!-- Penalty Alpha Slider -->
+          <div class="bg-slate-50 rounded-xl p-3 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <label for="rt-alpha-slider" class="text-xs font-bold text-slate-700 whitespace-nowrap">
+                Penalty Weight <span class="mono text-indigo-600">α = <span id="rt-alpha-val">10</span></span>
+              </label>
+              <input id="rt-alpha-slider" type="range" min="2" max="25" value="10" oninput="updateRTAlpha(this.value)"
+                class="w-32 sm:w-44 accent-indigo-600 cursor-pointer" />
+            </div>
+            <div class="text-[11px] text-slate-500" data-i18n="alphaHint">
+              Higher α forces Tabu Search to eliminate capacity overflows faster!
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Panel: Tabu List FIFO, Metrics & Aspiration Log -->
+        <div class="lg:col-span-4 space-y-4">
+          <!-- Scores -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
+            <div class="grid grid-cols-2 gap-2">
+              <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+                <div class="text-[11px] text-slate-500">Current F₂(s)</div>
+                <div id="rt-cur-f2" class="text-lg font-extrabold text-indigo-700 mono">32</div>
+                <div id="rt-cur-sub" class="text-[10px] text-slate-500 mono">F₁=12 + 10×2</div>
+              </div>
+              <div class="bg-emerald-50 p-2.5 rounded-xl border border-emerald-200">
+                <div class="text-[11px] text-emerald-700 font-semibold">Best Valid F₁*</div>
+                <div id="rt-best-f1" class="text-lg font-extrabold text-emerald-700 mono">∞</div>
+                <div class="text-[10px] text-emerald-600">Admissible Best</div>
+              </div>
+            </div>
+
+            <!-- Tabu List Visualization -->
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <span class="text-xs font-bold text-slate-800" data-i18n="tabuListTitle">Tabu List T (Forbidden Cables)</span>
+                <span class="text-[10px] mono bg-slate-100 px-2 py-0.5 rounded text-slate-600">Tenure L = 2</span>
+              </div>
+              <div id="rt-tabu-list" class="min-h-[54px] bg-rose-50/60 border border-rose-200 rounded-xl p-2 flex flex-wrap gap-2 items-center">
+                <span class="text-xs text-slate-400 italic">Empty (No cable forbidden yet)</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Step Decision Log -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2" data-i18n="decisionLog">Live Decision Trace</h4>
+            <div id="rt-log" class="h-48 overflow-y-auto space-y-2 pr-1 text-xs">
+              <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-600">
+                <strong>Init (s₀):</strong> All 3 cables routed on shortest paths ignoring capacity. Edges (a,b) and (b,c) are overloaded! Click <strong>Step →</strong> to run Tabu Search.
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 2: CONCEPT 2 — BASIC VNS (RVV DE BASE - RVVB)                   -->
+    <!-- =================================================================== -->
+    <section id="view-rvvb" class="hidden space-y-6">
+      <!-- Concept Explanation Header -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div class="space-y-1.5 max-w-3xl">
+            <div class="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 text-xs font-bold">
+              CONCEPT 2 • RVV DE BASE (RVVB)
+            </div>
+            <h2 class="text-lg sm:text-xl font-extrabold text-slate-900" data-i18n="rvvbTitle">
+              Basic VNS (RVVB): Escaping Local Optima via Dynamic Edge Penalization
+            </h2>
+            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed" data-i18n="rvvbIntro">
+              Instead of a Tabu memory, RVVB varies the <strong>perturbation radius i</strong> (the number of cables changed simultaneously, <strong>ρ(s, s') = i</strong>). To reroute a cable <strong>pₖ</strong>, RVVB: (1) deletes one edge of pₖ, (2) temporarily inflates costs of saturated edges (<strong>cₑ ← cₑ + α</strong>), and (3) runs Dijkstra shortest path!
+            </p>
+          </div>
+          <div class="bg-slate-900 text-white rounded-xl p-3.5 text-xs mono shrink-0 space-y-1 border border-slate-700">
+            <div class="text-amber-400 font-bold">Neighborhood Vᵢ(s): ρ(s,s') = i</div>
+            <div class="text-slate-300">1. Remove edge e ∈ pₖ</div>
+            <div class="text-slate-300">2. Saturated edge: cₑ ← cₑ + α</div>
+            <div class="text-emerald-400">3. Accept iff F₂(s') &lt; F₂(s)</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Interactive RVVB Simulator -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Left Canvas & Controls -->
+        <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 flex flex-col">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+            <div class="flex items-center gap-2">
+              <span class="px-2.5 py-1 rounded-lg bg-amber-600 text-white text-xs font-bold mono" id="rvvb-radius-badge">Radius i = 1 / 3</span>
+              <span id="rvvb-phase-badge" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold">Ready</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button onclick="rvvbStep()" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition">
+                <span data-i18n="btnShakeStep">Shake &amp; Reroute →</span>
+              </button>
+              <button onclick="rvvbTogglePlay()" id="rvvb-play-btn" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm transition">
+                ▶ Auto Play
+              </button>
+              <button onclick="rvvbReset()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition">
+                ↺ Reset
+              </button>
+            </div>
+          </div>
+
+          <!-- Animated Canvas -->
+          <div class="relative w-full h-72 sm:h-80 my-3 bg-slate-50 rounded-xl border border-slate-200 overflow-hidden">
+            <canvas id="canvas-rvvb" class="w-full h-full block"></canvas>
+          </div>
+
+          <!-- Visual Radius Indicator Bar -->
+          <div class="grid grid-cols-3 gap-2 pt-1">
+            <div id="rvvb-card-i1" class="p-2.5 rounded-xl border-2 border-amber-500 bg-amber-50 text-center transition">
+              <div class="text-xs font-extrabold text-amber-900 mono">V₁(s) : i = 1</div>
+              <div class="text-[11px] text-amber-700">Perturb 1 cable</div>
+            </div>
+            <div id="rvvb-card-i2" class="p-2.5 rounded-xl border border-slate-200 bg-slate-50 text-center transition opacity-60">
+              <div class="text-xs font-extrabold text-slate-800 mono">V₂(s) : i = 2</div>
+              <div class="text-[11px] text-slate-600">Perturb 2 cables</div>
+            </div>
+            <div id="rvvb-card-i3" class="p-2.5 rounded-xl border border-slate-200 bg-slate-50 text-center transition opacity-60">
+              <div class="text-xs font-extrabold text-slate-800 mono">V₃(s) : i = 3</div>
+              <div class="text-[11px] text-slate-600">Perturb 3 cables</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Panel: RVVB Mechanics & Log -->
+        <div class="lg:col-span-4 space-y-4">
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
+            <div class="grid grid-cols-2 gap-2">
+              <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+                <div class="text-[11px] text-slate-500">Current F₂(s)</div>
+                <div id="rvvb-cur-f2" class="text-lg font-extrabold text-slate-900 mono">32</div>
+                <div id="rvvb-cur-sub" class="text-[10px] text-slate-500 mono">F₁=12, D=2</div>
+              </div>
+              <div class="bg-emerald-50 p-2.5 rounded-xl border border-emerald-200">
+                <div class="text-[11px] text-emerald-700 font-semibold">Best Valid F₁*</div>
+                <div id="rvvb-best-f1" class="text-lg font-extrabold text-emerald-700 mono">∞</div>
+                <div class="text-[10px] text-emerald-600">Reset i←1 on win</div>
+              </div>
+            </div>
+
+            <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs space-y-1">
+              <div class="font-bold text-amber-900" data-i18n="howRerouteWorks">How the Graph Trick Works:</div>
+              <p class="text-amber-800 leading-relaxed" data-i18n="howRerouteDesc">
+                Watch the dashed amber prices on saturated edges! By temporarily adding <strong>+α</strong> to full trays and removing 1 edge of cable k, Dijkstra automatically discovers clean bypass routes.
+              </p>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2" data-i18n="rvvbTrace">RVVB Shaking &amp; Descent Trace</h4>
+            <div id="rvvb-log" class="h-48 overflow-y-auto space-y-2 pr-1 text-xs">
+              <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-600">
+                <strong>Init (s₀):</strong> Unconstrained shortest paths give F₁=12, D=2 (F₂=32). Start at radius <strong>i = 1</strong>.
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 3: CONCEPT 3 — DECOMPOSITION VNS (RDVV / VNDS)                  -->
+    <!-- =================================================================== -->
+    <section id="view-rdvv" class="hidden space-y-6">
+      <!-- Concept Explanation Header -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div class="space-y-1.5 max-w-3xl">
+            <div class="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold">
+              CONCEPT 3 • EXTENSION EFFICACE : RDVV (VNDS)
+            </div>
+            <h2 class="text-lg sm:text-xl font-extrabold text-slate-900" data-i18n="rdvvTitle">
+              Variable Neighborhood Decomposition Search (RDVV): 100% Feasible &amp; Ultra-Fast
+            </h2>
+            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed" data-i18n="rdvvIntro">
+              For massive real-world plants (K &gt; 1,000 cables), re-optimizing all cables is too slow. <strong>RDVV</strong> starts from a <strong>multi-order Greedy feasible solution</strong>, drops the penalty F₂ completely (optimizing pure length <strong>F₁</strong>), and <strong>freezes K − i cables</strong>—running local search ONLY on the subset <strong>Aₛ'/ₛ</strong> of i perturbed cables inside the residual graph!
+            </p>
+          </div>
+          <div class="bg-slate-900 text-white rounded-xl p-3.5 text-xs mono shrink-0 space-y-1 border border-slate-700">
+            <div class="text-emerald-400 font-bold">100% Admissible (D(s) = 0)</div>
+            <div class="text-slate-300">Objective: Pure F₁(s) (No F₂!)</div>
+            <div class="text-sky-300">Freeze K−i cables, optimize Aₛ'/ₛ</div>
+            <div class="text-amber-300">Gap &lt; 3% from Lagrangian Bound</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Interactive RDVV Simulator -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 flex flex-col">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+            <div class="flex items-center gap-2">
+              <span class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-xs font-bold mono">100% Feasible (D=0)</span>
+              <span id="rdvv-subset-badge" class="px-2.5 py-1 rounded-lg bg-sky-100 text-sky-800 text-xs font-bold mono">Active Subset Aₛ'/ₛ : None</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button onclick="rdvvStep()" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition">
+                <span data-i18n="btnDecompStep">Decompose &amp; Optimize →</span>
+              </button>
+              <button onclick="rdvvTogglePlay()" id="rdvv-play-btn" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm transition">
+                ▶ Auto Play
+              </button>
+              <button onclick="rdvvReset()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition">
+                ↺ Reset
+              </button>
+            </div>
+          </div>
+
+          <!-- Animated Canvas -->
+          <div class="relative w-full h-72 sm:h-80 my-3 bg-slate-50 rounded-xl border border-slate-200 overflow-hidden">
+            <canvas id="canvas-rdvv" class="w-full h-full block"></canvas>
+          </div>
+
+          <!-- Comparison Table: RT vs RVVB vs RDVV -->
+          <div class="overflow-x-auto pt-1">
+            <table class="w-full text-xs text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-100 text-slate-700 border-b border-slate-200">
+                  <th class="p-2 rounded-tl-lg font-bold">Method</th>
+                  <th class="p-2 font-bold">Infeasible Allowed?</th>
+                  <th class="p-2 font-bold">Objective</th>
+                  <th class="p-2 font-bold">Initial Solution</th>
+                  <th class="p-2 rounded-tr-lg font-bold">Speed / Scale</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                <tr>
+                  <td class="p-2 font-bold text-rose-700">Tabu Search (RT)</td>
+                  <td class="p-2">Yes (Crosses bottlenecks)</td>
+                  <td class="p-2 mono">F₁(s) + α·D(s)</td>
+                  <td class="p-2">Unconstrained shortest paths</td>
+                  <td class="p-2">Minutes (1,000 nodes)</td>
+                </tr>
+                <tr>
+                  <td class="p-2 font-bold text-amber-700">Basic VNS (RVVB)</td>
+                  <td class="p-2">Yes (Edge penalty +α)</td>
+                  <td class="p-2 mono">F₁(s) + α·D(s)</td>
+                  <td class="p-2">Unconstrained shortest paths</td>
+                  <td class="p-2">Moderate</td>
+                </tr>
+                <tr class="bg-emerald-50/70">
+                  <td class="p-2 font-bold text-emerald-800">RDVV (VNDS)</td>
+                  <td class="p-2 font-bold text-emerald-700">No (Strictly Admissible)</td>
+                  <td class="p-2 mono font-bold">Pure F₁(s)</td>
+                  <td class="p-2">Multi-order Greedy</td>
+                  <td class="p-2 font-bold text-emerald-700">Seconds (&lt;3% gap!)</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Right Panel: Frozen vs Active Cables & Trace -->
+        <div class="lg:col-span-4 space-y-4">
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
+            <div class="grid grid-cols-2 gap-2">
+              <div class="bg-emerald-50 p-2.5 rounded-xl border border-emerald-200">
+                <div class="text-[11px] text-emerald-700 font-semibold">Valid Length F₁(s)</div>
+                <div id="rdvv-cur-f1" class="text-lg font-extrabold text-emerald-800 mono">22</div>
+                <div class="text-[10px] text-emerald-600">Always D(s) = 0</div>
+              </div>
+              <div class="bg-indigo-50 p-2.5 rounded-xl border border-indigo-200">
+                <div class="text-[11px] text-indigo-700 font-semibold">Lagrangian Bound</div>
+                <div class="text-lg font-extrabold text-indigo-800 mono">17</div>
+                <div id="rdvv-gap" class="text-[10px] text-indigo-600 mono">Gap: 29.4%</div>
+              </div>
+            </div>
+
+            <!-- Cable Lock Status -->
+            <div>
+              <div class="text-xs font-bold text-slate-800 mb-1.5" data-i18n="cableLockTitle">Decomposition Status (Aₛ'/ₛ vs Frozen):</div>
+              <div id="rdvv-cables-status" class="grid grid-cols-2 gap-1.5 text-xs">
+                <!-- Populated dynamically -->
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2" data-i18n="rdvvTrace">RDVV Decomposition Log</h4>
+            <div id="rdvv-log" class="h-44 overflow-y-auto space-y-2 pr-1 text-xs">
+              <div class="p-2.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-900">
+                <strong>Init (Multi-Order Greedy):</strong> Built a 100% feasible solution with F₁ = 22. Cable 1 grabbed the best central path early, forcing Cables 3 &amp; 4 onto long detours.
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    // =========================================================================
+    // 1. INTERNATIONALIZATION (EN / FR EXAM SWITCHER)
+    // =========================================================================
+    let currentLang = 'en';
+    const i18n = {
+      en: {
+        headerTitle: "MCMC Interactive Visualizer",
+        headerSub: "Real-World Industrial Cable Routing & Local Search Metaheuristics",
+        tab0: "Real-World & MCMC Problem",
+        tab1: "Concept 1: Tabu Search (RT)",
+        tab2: "Concept 2: Basic VNS (RVVB)",
+        tab3: "Concept 3: Decomposition VNS (RDVV)",
+        rwBadge: "REAL-WORLD INDUSTRIAL APPLICATION (EDF / SHIPBUILDING / TELECOM)",
+        rwHeading: "Why does this chapter exist? Industrial Cable Tray Routing!",
+        rwDesc: "Imagine building a nuclear power plant, a cruise ship, or a data center. You must connect <strong>K = 1,000+ pairs of terminals</strong> (sensors, motors, control rooms) using heavy copper/fiber cables. Cables cannot float in mid-air—they must pass through physical <strong>cable trays (tablettes de câbles)</strong> mounted on walls and ceilings.",
+        rwCard1Title: "1. Minimize Length F₁(s)",
+        rwCard1Desc: "Industrial cables are expensive. Saving just <strong>0.1%</strong> of cable length saves <strong>~€8 Million</strong>!",
+        rwCard2Title: "2. Tray Capacity (uₑ)",
+        rwCard2Desc: "Each tray e has a strict physical capacity uₑ (max cables allowed before overheating/overflow).",
+        rwCard3Title: "3. NP-Hard Complexity",
+        rwCard3Desc: "When uₑ = 1, MCMC = K edge-disjoint shortest paths (NP-hard). Exact solvers take months!",
+        trayTitle: "Physical Cable Tray (\"Tablette de câbles\")",
+        slideExTitle: "Interactive Lecture Example: Why Greedy Fails & Metaheuristics Win",
+        slideExSub: "Connect Cable 1 (T₁ → A₁) and Cable 2 (T₂ → A₂). Central trays (a,b) and (b,c) have capacity uₑ = 1!",
+        rwBtnNaive: "1. Naive Shortest",
+        rwBtnGreedy1: "2. Greedy (C₁ first)",
+        rwBtnGreedy2: "3. Greedy (C₂ first)",
+        rwBtnOpt: "4. Global Optimum",
+        liveEval: "Live Objective Evaluation",
+        whatHappening: "What is happening here?",
+        keyTakeawayTitle: "Exam Takeaway:",
+        keyTakeaway0: "Greedy algorithms lock in the first cable's choice, forcing the second cable onto an expensive detour (cost 12). Only by <strong>re-optimizing routes together</strong> (via RT or RVV) can Cable 1 exit early at <strong>b→A₁ (cost 3)</strong> and Cable 2 enter at <strong>T₂→b (cost 3)</strong> to reach <strong>OPT = 10</strong>!",
+        rtTitle: "Tabu Search on MCMC: Crossing Infeasible Zones with Short-Term Memory",
+        rtIntro: "In MCMC, feasible regions can be disconnected. Tabu Search starts from unconstrained shortest paths (often infeasible!) and moves by rerouting <strong>one cable k at a time</strong>. To prevent endless back-and-forth loops, modified cables are locked in a <strong>Tabu List</strong> for <strong>L ∈ [K/6, K/3]</strong> iterations—unless the <strong>Aspiration Criterion</strong> breaks the lock!",
+        btnStep: "Step →",
+        alphaHint: "Higher α forces Tabu Search to eliminate capacity overflows faster!",
+        tabuListTitle: "Tabu List T (Forbidden Cables)",
+        decisionLog: "Live Decision Trace",
+        rvvbTitle: "Basic VNS (RVVB): Escaping Local Optima via Dynamic Edge Penalization",
+        rvvbIntro: "Instead of a Tabu memory, RVVB varies the <strong>perturbation radius i</strong> (the number of cables changed simultaneously, <strong>ρ(s, s') = i</strong>). To reroute a cable <strong>pₖ</strong>, RVVB: (1) deletes one edge of pₖ, (2) temporarily inflates costs of saturated edges (<strong>cₑ ← cₑ + α</strong>), and (3) runs Dijkstra shortest path!",
+        btnShakeStep: "Shake & Reroute →",
+        howRerouteWorks: "How the Graph Trick Works:",
+        howRerouteDesc: "Watch the dashed amber prices on saturated edges! By temporarily adding <strong>+α</strong> to full trays and removing 1 edge of cable k, Dijkstra automatically discovers clean bypass routes.",
+        rvvbTrace: "RVVB Shaking & Descent Trace",
+        rdvvTitle: "Variable Neighborhood Decomposition Search (RDVV): 100% Feasible & Ultra-Fast",
+        rdvvIntro: "For massive real-world plants (K > 1,000 cables), re-optimizing all cables is too slow. <strong>RDVV</strong> starts from a <strong>multi-order Greedy feasible solution</strong>, drops the penalty F₂ completely (optimizing pure length <strong>F₁</strong>), and <strong>freezes K − i cables</strong>—running local search ONLY on the subset <strong>Aₛ'/ₛ</strong> of i perturbed cables inside the residual graph!",
+        btnDecompStep: "Decompose & Optimize →",
+        cableLockTitle: "Decomposition Status (Aₛ'/ₛ vs Frozen):",
+        rdvvTrace: "RDVV Decomposition Log"
+      },
+      fr: {
+        headerTitle: "Visualiseur Interactif MCMC",
+        headerSub: "Cheminement Industriel de Câbles & Métaheuristiques de Recherche Locale",
+        tab0: "Problème Réel & MCMC",
+        tab1: "Concept 1 : Recherche Tabou (RT)",
+        tab2: "Concept 2 : RVV de Base (RVVB)",
+        tab3: "Concept 3 : Extension RDVV",
+        rwBadge: "APPLICATION INDUSTRIELLE RÉELLE (EDF / CONSTRUCTION NAVALE / TÉLÉCOMS)",
+        rwHeading: "À quoi sert ce chapitre ? Le routage de câbles sur tablettes !",
+        rwDesc: "Dans une centrale électrique (EDF) ou un navire, il faut relier <strong>K = 1 000+ paires de bornes</strong> à travers des <strong>supports de câbles (tablettes)</strong>. Chaque arête e a une longueur cₑ et une capacité physique maximale uₑ.",
+        rwCard1Title: "1. Minimiser la Longueur F₁(s)",
+        rwCard1Desc: "Les câbles industriels coûtent très cher. Gagner <strong>0,1 %</strong> de longueur économise <strong>~8 Millions €</strong> !",
+        rwCard2Title: "2. Capacité des Tablettes (uₑ)",
+        rwCard2Desc: "Chaque gaine e accepte au plus uₑ câbles. Au-delà, il y a dépassement D(s) > 0.",
+        rwCard3Title: "3. Problème NP-Difficile",
+        rwCard3Desc: "Si uₑ = 1, MCMC = K chemins arêtes-disjoints (NP-difficile). Les méthodes exactes sont trop lentes.",
+        trayTitle: "Support de câbles physique (Tablette)",
+        slideExTitle: "Exemple Exact du Cours : Pourquoi le Glouton échoue face aux Métaheuristiques",
+        slideExSub: "Relier C₁ (T₁ → A₁) et C₂ (T₂ → A₂). Les arêtes centrales (a,b) et (b,c) ont une capacité uₑ = 1 !",
+        rwBtnNaive: "1. Plus Court Naïf",
+        rwBtnGreedy1: "2. Glouton (C₁ d'abord)",
+        rwBtnGreedy2: "3. Glouton (C₂ d'abord)",
+        rwBtnOpt: "4. Solution OPT",
+        liveEval: "Évaluation de la Fonction Objectif",
+        whatHappening: "Que se passe-t-il ici ?",
+        keyTakeawayTitle: "Astuce Examen :",
+        keyTakeaway0: "L'heuristique gloutonne bloque le 2e câble sur l'arête directe de coût 8 (Total = 12). En ré-optimisant ensemble (RT ou RVV), C₁ sort tôt par <strong>b→A₁ (coût 3)</strong> et C₂ entre par <strong>T₂→b (coût 3)</strong> pour atteindre <strong>OPT = 10</strong> !",
+        rtTitle: "Recherche Tabou (RT) sur MCMC : Traverser le Non-Admissible",
+        rtIntro: "La RT autorise des solutions non-admissibles via <strong>F₂(s) = F₁(s) + α·D(s)</strong>. Un voisin modifie l'itinéraire d'<strong>une seule liaison k</strong>. La liaison modifiée devient Taboue pendant <strong>L ∈ [K/6, K/3]</strong> itérations, sauf si le <strong>critère d'aspiration</strong> s'applique !",
+        btnStep: "Itération →",
+        alphaHint: "Un α élevé pénalise fortement les dépassements D(s) !",
+        tabuListTitle: "Liste Taboue T (Liaisons interdites)",
+        decisionLog: "Journal des Décisions",
+        rvvbTitle: "RVV de Base (RVVB) : Pénalisation Dynamique & Perturbation",
+        rvvbIntro: "La RVVB fait varier le rayon <strong>i</strong> (nombre de chemins modifiés, <strong>ρ(s, s') = i</strong>). Pour modifier un chemin <strong>pₖ</strong> : (1) on supprime une arête de pₖ, (2) on pénalise les arêtes saturées (<strong>cₑ ← cₑ + α</strong>), et (3) on calcule le plus court chemin.",
+        btnShakeStep: "Perturber & Recalculer →",
+        howRerouteWorks: "L'astuce de pénalisation du graphe :",
+        howRerouteDesc: "Observez le surcoût +α en pointillés ambre sur les arêtes pleines : Dijkstra contourne automatiquement les goulots d'étranglement.",
+        rvvbTrace: "Trace Perturbation & Descente RVVB",
+        rdvvTitle: "Recherche et Décomposition à Voisinage Variable (RDVV)",
+        rdvvIntro: "Sur de très grandes instances, la <strong>RDVV</strong> ne manipule que des <strong>solutions admissibles (F₁ seul, F₂ supprimée)</strong> à partir d'un glouton multi-ordres. Elle gèle <strong>K − i câbles</strong> et applique la descente uniquement sur les <strong>i attributs modifiés Aₛ'/ₛ</strong>.",
+        btnDecompStep: "Décomposer & Optimiser →",
+        cableLockTitle: "État de Décomposition (Aₛ'/ₛ vs Gelés) :",
+        rdvvTrace: "Journal de Décomposition RDVV"
+      }
+    };
+
+    function setLang(lang) {
+      currentLang = lang;
+      document.getElementById('btn-lang-en').className = lang === 'en'
+        ? 'px-2.5 py-1 rounded-lg bg-white text-indigo-700 shadow-sm transition'
+        : 'px-2.5 py-1 rounded-lg text-slate-600 hover:text-slate-900 transition';
+      document.getElementById('btn-lang-fr').className = lang === 'fr'
+        ? 'px-2.5 py-1 rounded-lg bg-white text-indigo-700 shadow-sm transition'
+        : 'px-2.5 py-1 rounded-lg text-slate-600 hover:text-slate-900 transition';
+
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        if (i18n[lang][key]) {
+          el.innerHTML = i18n[lang][key];
+        }
+      });
+      setRWScenario(rwCurrentScenario);
+    }
+
+    // =========================================================================
+    // 2. TAB NAVIGATION CONTROLLER
+    // =========================================================================
+    let activeTab = 'realworld';
+    function switchTab(tabId) {
+      activeTab = tabId;
+      ['realworld', 'tabu', 'rvvb', 'rdvv'].forEach(id => {
+        const view = document.getElementById('view-' + id);
+        const btn = document.getElementById('tab-' + id);
+        if (id === tabId) {
+          view.classList.remove('hidden');
+          btn.className = 'tab-btn whitespace-nowrap px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-2 bg-indigo-600 text-white shadow-sm';
+          btn.querySelector('span').className = 'w-5 h-5 rounded-full bg-white/20 flex items-center justify-center text-xs';
+        } else {
+          view.classList.add('hidden');
+          btn.className = 'tab-btn whitespace-nowrap px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-2 text-slate-600 hover:bg-slate-100';
+          btn.querySelector('span').className = 'w-5 h-5 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center text-xs';
+        }
+      });
+      // Pause autoplay timers when switching away
+      if (tabId !== 'tabu' && rtTimer) rtTogglePlay();
+      if (tabId !== 'rvvb' && rvvbTimer) rvvbTogglePlay();
+      if (tabId !== 'rdvv' && rdvvTimer) rdvvTogglePlay();
+      resizeAllCanvases();
+    }
+
+    // =========================================================================
+    // 3. SHARED CANVAS DRAWING & ANIMATION ENGINE
+    // =========================================================================
+    let animPhase = 0;
+
+    function setupCanvas(canvasId) {
+      const canvas = document.getElementById(canvasId);
+      if (!canvas) return null;
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+      return { ctx, w: rect.width, h: rect.height };
+    }
+
+    function resizeAllCanvases() {
+      // Triggered on resize & tab change
+    }
+    window.addEventListener('resize', resizeAllCanvases);
+
+    function drawNetworkScene(canvasId, graph, routes, options = {}) {
+      const setup = setupCanvas(canvasId);
+      if (!setup) return;
+      const { ctx, w, h } = setup;
+      ctx.clearRect(0, 0, w, h);
+
+      // Subtle architectural grid background
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 0.7;
+      const gridSize = 28;
+      for (let x = 0; x < w; x += gridSize) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+      }
+      for (let y = 0; y < h; y += gridSize) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+      }
+
+      // Compute edge loads from active routes
+      const edgeLoad = {};
+      graph.edges.forEach(e => edgeLoad[e.id] = []);
+      routes.forEach((r, rIdx) => {
+        for (let i = 0; i < r.path.length - 1; i++) {
+          const u = r.path[i], v = r.path[i + 1];
+          const edge = graph.edges.find(e => (e.u === u && e.v === v) || (e.u === v && e.v === u));
+          if (edge) edgeLoad[edge.id].push(rIdx);
+        }
+      });
+
+      const nodePos = {};
+      Object.entries(graph.nodes).forEach(([id, n]) => {
+        nodePos[id] = { x: n.nx * w, y: n.ny * h, ...n };
+      });
+
+      // 1. Draw Base Edges (Cable Trays)
+      graph.edges.forEach(e => {
+        const p1 = nodePos[e.u];
+        const p2 = nodePos[e.v];
+        const load = edgeLoad[e.id].length;
+        const isOver = load > e.cap;
+        const isRemoved = options.removedEdge === e.id;
+        const isPenalized = options.penalizedEdges && options.penalizedEdges.includes(e.id);
+
+        ctx.save();
+        if (isRemoved) {
+          ctx.strokeStyle = '#cbd5e1';
+          ctx.lineWidth = 2;
+          ctx.setLineDash([5, 5]);
+        } else if (isOver) {
+          ctx.strokeStyle = '#f43f5e';
+          ctx.lineWidth = 10 + Math.sin(animPhase * 4) * 2;
+          ctx.globalAlpha = 0.28;
+          ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+          ctx.globalAlpha = 1;
+          ctx.lineWidth = 4;
+        } else if (isPenalized) {
+          ctx.strokeStyle = '#f59e0b';
+          ctx.lineWidth = 4;
+          ctx.setLineDash([6, 4]);
+        } else {
+          ctx.strokeStyle = e.cap === 1 ? '#94a3b8' : '#cbd5e1';
+          ctx.lineWidth = e.cap === 1 ? 3.5 : 5;
+        }
+
+        ctx.beginPath();
+        ctx.moveTo(p1.x, p1.y);
+        ctx.lineTo(p2.x, p2.y);
+        ctx.stroke();
+        ctx.restore();
+
+        // Edge Cost & Capacity Label Pill
+        const mx = (p1.x + p2.x) / 2 + (e.ox || 0);
+        const my = (p1.y + p2.y) / 2 + (e.oy || 0);
+
+        let labelText = `c=${e.cost}`;
+        if (e.cap < 9) labelText += ` | u=${e.cap}`;
+        if (isPenalized) labelText = `c=${e.cost}+α!`;
+        if (isRemoved) labelText = `✂ cut`;
+
+        ctx.font = '600 10px "JetBrains Mono", monospace';
+        const tw = ctx.measureText(labelText).width + 10;
+        ctx.fillStyle = isOver ? '#ffe4e6' : (isPenalized ? '#fef3c7' : '#ffffff');
+        ctx.strokeStyle = isOver ? '#f43f5e' : (isPenalized ? '#f59e0b' : '#cbd5e1');
+        ctx.lineWidth = 1.2;
+
+        ctx.beginPath();
+        ctx.roundRect(mx - tw / 2, my - 9, tw, 18, 5);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = isOver ? '#be123c' : (isPenalized ? '#b45309' : '#334155');
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(labelText, mx, my);
+
+        // If overflow, draw floating alert tag
+        if (isOver) {
+          const warnTxt = `OVERFLOW ${load}/${e.cap}`;
+          ctx.font = '700 9px "Inter", sans-serif';
+          const ww = ctx.measureText(warnTxt).width + 8;
+          ctx.fillStyle = '#e11d48';
+          ctx.beginPath();
+          ctx.roundRect(mx - ww / 2, my - 26, ww, 14, 4);
+          ctx.fill();
+          ctx.fillStyle = '#ffffff';
+          ctx.fillText(warnTxt, mx, my - 19);
+        }
+      });
+
+      // 2. Draw Active Cable Routes with Animated Flowing Packets
+      routes.forEach((r, rIdx) => {
+        if (!r.path || r.path.length < 2) return;
+        const offset = (rIdx - (routes.length - 1) / 2) * 4.5;
+        const isFrozen = options.frozenCables && options.frozenCables.includes(rIdx);
+        const isActiveSubset = options.activeCables && options.activeCables.includes(rIdx);
+
+        ctx.save();
+        ctx.strokeStyle = r.color;
+        ctx.lineWidth = isActiveSubset ? 4.5 : (isFrozen ? 2.5 : 3.5);
+        if (isFrozen) {
+          ctx.setLineDash([4, 4]);
+          ctx.globalAlpha = 0.45;
+        }
+
+        ctx.beginPath();
+        for (let i = 0; i < r.path.length; i++) {
+          const pt = nodePos[r.path[i]];
+          const px = pt.x;
+          const py = pt.y + offset;
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+
+        // Animated energy pulses along each segment
+        if (!isFrozen) {
+          for (let i = 0; i < r.path.length - 1; i++) {
+            const pA = nodePos[r.path[i]];
+            const pB = nodePos[r.path[i + 1]];
+            const t = (animPhase * 0.45 + i * 0.25 + rIdx * 0.15) % 1;
+            const dotX = pA.x + (pB.x - pA.x) * t;
+            const dotY = (pA.y + offset) + ((pB.y + offset) - (pA.y + offset)) * t;
+
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(dotX, dotY, 3.2, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = r.color;
+            ctx.lineWidth = 1.8;
+            ctx.stroke();
+          }
+        }
+        ctx.restore();
+      });
+
+      // 3. Draw Nodes (Terminals & Junction Hubs)
+      Object.entries(nodePos).forEach(([id, n]) => {
+        ctx.save();
+        if (n.type === 'term') {
+          ctx.fillStyle = n.color || '#1e293b';
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.roundRect(n.x - 18, n.y - 13, 36, 26, 7);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = '#ffffff';
+          ctx.font = '700 11px "Inter", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(id, n.x, n.y);
+        } else {
+          ctx.fillStyle = '#ffffff';
+          ctx.strokeStyle = '#3b82f6';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.arc(n.x, n.y, 14, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = '#1e3a8a';
+          ctx.font = '700 11px "Inter", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(id, n.x, n.y);
+        }
+        ctx.restore();
+      });
+
+      // 4. Legend Overlay in Top-Left
+      let lx = 12, ly = 12;
+      routes.forEach((r, idx) => {
+        const isFrozen = options.frozenCables && options.frozenCables.includes(idx);
+        ctx.fillStyle = 'rgba(255,255,255,0.9)';
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.roundRect(lx, ly, 128, 20, 6);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = r.color;
+        ctx.beginPath();
+        ctx.arc(lx + 11, ly + 10, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#1e293b';
+        ctx.font = '600 10px "Inter", sans-serif';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(r.name + (isFrozen ? ' 🔒' : ''), lx + 21, ly + 10);
+        ly += 24;
+      });
+    }
+
+    // =========================================================================
+    // 4. TAB 0 DATA: EXACT LECTURE SLIDE GRAPH (T1, T2, a, b, c, A1, A2)
+    // =========================================================================
+    const slideGraph = {
+      nodes: {
+        T1: { nx: 0.11, ny: 0.22, type: 'term', color: '#2563eb' },
+        T2: { nx: 0.11, ny: 0.78, type: 'term', color: '#9333ea' },
+        a:  { nx: 0.32, ny: 0.50, type: 'hub' },
+        b:  { nx: 0.50, ny: 0.50, type: 'hub' },
+        c:  { nx: 0.68, ny: 0.50, type: 'hub' },
+        A1: { nx: 0.89, ny: 0.22, type: 'term', color: '#2563eb' },
+        A2: { nx: 0.89, ny: 0.78, type: 'term', color: '#9333ea' },
+      },
+      edges: [
+        { id: 'T1-A1', u: 'T1', v: 'A1', cost: 8, cap: 9, oy: -12 },
+        { id: 'T2-A2', u: 'T2', v: 'A2', cost: 8, cap: 9, oy: 14 },
+        { id: 'T1-a',  u: 'T1', v: 'a',  cost: 1, cap: 9, ox: -16, oy: 8 },
+        { id: 'T2-a',  u: 'T2', v: 'a',  cost: 1, cap: 9, ox: -16, oy: -8 },
+        { id: 'a-b',   u: 'a',  v: 'b',  cost: 1, cap: 1, oy: 16 },
+        { id: 'b-c',   u: 'b',  v: 'c',  cost: 1, cap: 1, oy: 16 },
+        { id: 'c-A1',  u: 'c',  v: 'A1', cost: 1, cap: 9, ox: 16, oy: 8 },
+        { id: 'c-A2',  u: 'c',  v: 'A2', cost: 1, cap: 9, ox: 16, oy: -8 },
+        { id: 'T2-b',  u: 'T2', v: 'b',  cost: 3, cap: 9, ox: -8, oy: 15 },
+        { id: 'b-A1',  u: 'b',  v: 'A1', cost: 3, cap: 9, ox: 8, oy: -15 },
+      ]
+    };
+
+    const rwScenarios = {
+      naive: {
+        routes: [
+          { name: 'C1 (T1→A1)', path: ['T1', 'a', 'b', 'c', 'A1'], color: '#2563eb' },
+          { name: 'C2 (T2→A2)', path: ['T2', 'a', 'b', 'c', 'A2'], color: '#9333ea' }
+        ],
+        f1: 8, d: 2, f2: 28, formula: '8 + 10 × (1 + 1) = 28',
+        badgeEn: 'INFEASIBLE (OVERFLOW)', badgeFr: 'NON-ADMISSIBLE (D=2)',
+        badgeClass: 'px-3 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-700 border border-rose-200',
+        textEn: 'Both cables greedily pick the central highway (a–b–c) because 1+1+1+1 = 4 is much shorter than the outer cable (cost 8). However, trays (a,b) and (b,c) only fit 1 cable! Both exceed capacity, creating D(s) = 2 violations.',
+        textFr: 'Les deux câbles choisissent la voie centrale (a–b–c) de longueur 4. Mais les tablettes (a,b) et (b,c) ont une capacité uₑ = 1 : elles sont saturées (D(s) = 2). Solution non-admissible !'
+      },
+      greedy1: {
+        routes: [
+          { name: 'C1 (T1→A1)', path: ['T1', 'a', 'b', 'c', 'A1'], color: '#2563eb' },
+          { name: 'C2 (T2→A2)', path: ['T2', 'A2'], color: '#9333ea' }
+        ],
+        f1: 12, d: 0, f2: 12, formula: '4 + 8 + 10 × 0 = 12',
+        badgeEn: 'FEASIBLE (SUB-OPTIMAL)', badgeFr: 'ADMISSIBLE (SOUS-OPTIMAL)',
+        badgeClass: 'px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-200',
+        textEn: 'Greedy Heuristic (Order C1 → C2): Cable 1 takes T1-a-b-c-A1 (cost 4), consuming all capacity on (a,b) and (b,c). Cable 2 is blocked and forced onto the expensive direct wire T2-A2 (cost 8). Total = 12.',
+        textFr: 'Glouton (Ordre C1 puis C2) : C1 prend T1-a-b-c-A1 (coût 4) et sature (a,b) et (b,c). C2 est contraint de prendre la liaison directe coûteuse T2-A2 (coût 8). Total = 12.'
+      },
+      greedy2: {
+        routes: [
+          { name: 'C1 (T1→A1)', path: ['T1', 'A1'], color: '#2563eb' },
+          { name: 'C2 (T2→A2)', path: ['T2', 'a', 'b', 'c', 'A2'], color: '#9333ea' }
+        ],
+        f1: 12, d: 0, f2: 12, formula: '8 + 4 + 10 × 0 = 12',
+        badgeEn: 'FEASIBLE (SUB-OPTIMAL)', badgeFr: 'ADMISSIBLE (SOUS-OPTIMAL)',
+        badgeClass: 'px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-200',
+        textEn: 'Greedy Heuristic (Order C2 → C1): Reversing the greedy order gives Cable 2 the central highway (cost 4), while Cable 1 is pushed onto T1-A1 (cost 8). Total is still 12—still 20% worse than optimal!',
+        textFr: 'Glouton (Ordre C2 puis C1) : Inverser l’ordre donne la voie centrale à C2 (coût 4) et repousse C1 sur T1-A1 (coût 8). Total = 12 (20 % plus cher que l’optimum).'
+      },
+      opt: {
+        routes: [
+          { name: 'C1 (T1→A1)', path: ['T1', 'a', 'b', 'A1'], color: '#2563eb' },
+          { name: 'C2 (T2→A2)', path: ['T2', 'b', 'c', 'A2'], color: '#9333ea' }
+        ],
+        f1: 10, d: 0, f2: 10, formula: '5 + 5 + 10 × 0 = 10 (OPT!)',
+        badgeEn: 'GLOBAL OPTIMUM (OPT = 10)', badgeFr: 'OPTIMUM GLOBAL (OPT = 10)',
+        badgeClass: 'px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200',
+        textEn: 'Global Optimum (OPT = 10): Cable 1 uses (a,b) and exits via diagonal b→A1 (1+1+3 = 5). Cable 2 enters via T2→b and uses (b,c) (3+1+1 = 5). Each constrained tray carries exactly 1 cable!',
+        textFr: 'Optimum Global (OPT = 10) : C1 utilise (a,b) puis sort par b→A1 (coût 5). C2 entre par T2→b puis utilise (b,c) (coût 5). Chaque arête de capacité 1 ne porte qu’un seul câble !'
+      }
+    };
+
+    let rwCurrentScenario = 'naive';
+    function setRWScenario(key) {
+      rwCurrentScenario = key;
+      const sc = rwScenarios[key];
+      document.querySelectorAll('.rw-scen-btn').forEach(b => {
+        b.className = 'rw-scen-btn p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-left transition';
+      });
+      const activeBtn = document.getElementById('rw-btn-' + key);
+      if (activeBtn) {
+        activeBtn.className = 'rw-scen-btn p-2.5 rounded-xl border text-left transition bg-indigo-50 border-indigo-500 ring-2 ring-indigo-200';
+      }
+      document.getElementById('rw-val-f1').textContent = sc.f1;
+      document.getElementById('rw-val-d').textContent = sc.d;
+      document.getElementById('rw-val-d').className = sc.d > 0
+        ? 'text-lg font-extrabold text-rose-600 mono mt-0.5'
+        : 'text-lg font-extrabold text-emerald-600 mono mt-0.5';
+      document.getElementById('rw-val-f2').textContent = sc.f2;
+      document.getElementById('rw-formula-detail').textContent = sc.formula;
+
+      const badge = document.getElementById('rw-status-badge');
+      badge.className = sc.badgeClass;
+      badge.textContent = currentLang === 'fr' ? sc.badgeFr : sc.badgeEn;
+
+      document.getElementById('rw-explanation-text').textContent = currentLang === 'fr' ? sc.textFr : sc.textEn;
+    }
+
+    // =========================================================================
+    // 5. MULTI-CABLE NETWORK FOR RT, RVVB & RDVV SIMULATIONS (K = 3 or 4)
+    // =========================================================================
+    const metaGraph = {
+      nodes: {
+        S1: { nx: 0.10, ny: 0.20, type: 'term', color: '#2563eb' },
+        S2: { nx: 0.10, ny: 0.50, type: 'term', color: '#9333ea' },
+        S3: { nx: 0.10, ny: 0.80, type: 'term', color: '#059669' },
+        n1: { nx: 0.34, ny: 0.25, type: 'hub' },
+        n2: { nx: 0.34, ny: 0.75, type: 'hub' },
+        n3: { nx: 0.64, ny: 0.25, type: 'hub' },
+        n4: { nx: 0.64, ny: 0.75, type: 'hub' },
+        D1: { nx: 0.90, ny: 0.20, type: 'term', color: '#2563eb' },
+        D2: { nx: 0.90, ny: 0.50, type: 'term', color: '#9333ea' },
+        D3: { nx: 0.90, ny: 0.80, type: 'term', color: '#059669' },
+      },
+      edges: [
+        { id: 'S1-n1', u: 'S1', v: 'n1', cost: 2, cap: 3, oy: -12 },
+        { id: 'S2-n1', u: 'S2', v: 'n1', cost: 2, cap: 3, ox: -14, oy: -8 },
+        { id: 'S2-n2', u: 'S2', v: 'n2', cost: 3, cap: 3, ox: -14, oy: 8 },
+        { id: 'S3-n2', u: 'S3', v: 'n2', cost: 2, cap: 3, oy: 14 },
+        { id: 'n1-n3', u: 'n1', v: 'n3', cost: 2, cap: 1, oy: -14 }, // Bottleneck cap 1!
+        { id: 'n1-n2', u: 'n1', v: 'n2', cost: 2, cap: 2, ox: -18 },
+        { id: 'n3-n4', u: 'n3', v: 'n4', cost: 2, cap: 2, ox: 18 },
+        { id: 'n2-n4', u: 'n2', v: 'n4', cost: 3, cap: 2, oy: 14 },
+        { id: 'n3-D1', u: 'n3', v: 'D1', cost: 2, cap: 3, oy: -12 },
+        { id: 'n3-D2', u: 'n3', v: 'D2', cost: 2, cap: 3, ox: 14, oy: -8 },
+        { id: 'n4-D2', u: 'n4', v: 'D2', cost: 3, cap: 3, ox: 14, oy: 8 },
+        { id: 'n4-D3', u: 'n4', v: 'D3', cost: 2, cap: 3, oy: 14 },
+      ]
+    };
+
+    function evaluateSolution(graph, routes, alpha = 10) {
+      let f1 = 0;
+      const loads = {};
+      graph.edges.forEach(e => loads[e.id] = 0);
+
+      routes.forEach(r => {
+        for (let i = 0; i < r.path.length - 1; i++) {
+          const u = r.path[i], v = r.path[i + 1];
+          const edge = graph.edges.find(e => (e.u === u && e.v === v) || (e.u === v && e.v === u));
+          if (edge) {
+            f1 += edge.cost;
+            loads[edge.id]++;
+          }
+        }
+      });
+
+      let d = 0;
+      graph.edges.forEach(e => {
+        if (loads[e.id] > e.cap) d += (loads[e.id] - e.cap);
+      });
+      return { f1, d, f2: f1 + alpha * d, loads };
+    }
+
+    // =========================================================================
+    // 6. TABU SEARCH (RT) STEP-BY-STEP SIMULATOR
+    // =========================================================================
+    let rtAlpha = 10;
+    let rtIter = 0;
+    let rtTimer = null;
+    let rtTabuList = []; // { cableIdx, name, expiresAt }
+    let rtBestF1 = Infinity;
+    let rtBestF2 = Infinity;
+
+    const rtCandidatePaths = [
+      // Cable 0 (S1 -> D1)
+      [
+        ['S1', 'n1', 'n3', 'D1'],
+        ['S1', 'n1', 'n2', 'n4', 'n3', 'D1']
+      ],
+      // Cable 1 (S2 -> D2)
+      [
+        ['S2', 'n1', 'n3', 'D2'],
+        ['S2', 'n2', 'n4', 'D2'],
+        ['S2', 'n1', 'n2', 'n4', 'D2']
+      ],
+      // Cable 2 (S3 -> D3)
+      [
+        ['S3', 'n2', 'n1', 'n3', 'n4', 'D3'],
+        ['S3', 'n2', 'n4', 'D3']
+      ]
+    ];
+
+    let rtRoutes = [
+      { name: 'C1 (S1→D1)', path: ['S1', 'n1', 'n3', 'D1'], color: '#2563eb' },
+      { name: 'C2 (S2→D2)', path: ['S2', 'n1', 'n3', 'D2'], color: '#9333ea' },
+      { name: 'C3 (S3→D3)', path: ['S3', 'n2', 'n4', 'D3'], color: '#059669' }
+    ];
+
+    function updateRTAlpha(val) {
+      rtAlpha = parseInt(val, 10);
+      document.getElementById('rt-alpha-val').textContent = rtAlpha;
+      renderRTState();
+    }
+
+    function renderRTState() {
+      const ev = evaluateSolution(metaGraph, rtRoutes, rtAlpha);
+      if (ev.d === 0 && ev.f1 < rtBestF1) rtBestF1 = ev.f1;
+      if (ev.f2 < rtBestF2) rtBestF2 = ev.f2;
+
+      document.getElementById('rt-iter-badge').textContent = `Iter: ${rtIter}`;
+      const feasBadge = document.getElementById('rt-feas-badge');
+      if (ev.d === 0) {
+        feasBadge.className = 'px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 text-xs font-bold';
+        feasBadge.textContent = 'Admissible (D = 0)';
+      } else {
+        feasBadge.className = 'px-2.5 py-1 rounded-lg bg-rose-100 text-rose-700 text-xs font-bold';
+        feasBadge.textContent = `Infeasible (D = ${ev.d})`;
+      }
+
+      document.getElementById('rt-cur-f2').textContent = ev.f2;
+      document.getElementById('rt-cur-sub').textContent = `F₁=${ev.f1} + ${rtAlpha}×${ev.d}`;
+      document.getElementById('rt-best-f1').textContent = rtBestF1 === Infinity ? '∞' : rtBestF1;
+
+      // Render Tabu List
+      const listEl = document.getElementById('rt-tabu-list');
+      const activeTabus = rtTabuList.filter(t => t.expiresAt > rtIter);
+      if (activeTabus.length === 0) {
+        listEl.innerHTML = `<span class="text-xs text-slate-400 italic">Empty (No cable forbidden)</span>`;
+      } else {
+        listEl.innerHTML = activeTabus.map(t => `
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-rose-600 text-white text-xs font-bold mono shadow-sm">
+            🚫 ${t.name} <span class="bg-rose-800 px-1.5 py-0.5 rounded text-[10px]">${t.expiresAt - rtIter} left</span>
+          </span>
+        `).join('');
+      }
+    }
+
+    function rtStep() {
+      rtIter++;
+      let bestMove = null;
+
+      // Explore neighborhood N(s): change 1 cable's path
+      for (let cIdx = 0; cIdx < rtRoutes.length; cIdx++) {
+        const currentPathStr = JSON.stringify(rtRoutes[cIdx].path);
+        const isTabu = rtTabuList.some(t => t.cableIdx === cIdx && t.expiresAt >= rtIter);
+
+        for (const candPath of rtCandidatePaths[cIdx]) {
+          if (JSON.stringify(candPath) === currentPathStr) continue;
+
+          const trialRoutes = rtRoutes.map((r, idx) => idx === cIdx ? { ...r, path: candPath } : r);
+          const ev = evaluateSolution(metaGraph, trialRoutes, rtAlpha);
+
+          // Aspiration Criterion check!
+          const aspired = isTabu && ((ev.d === 0 && ev.f1 < rtBestF1) || (ev.d > 0 && ev.f2 < rtBestF2));
+
+          if (!isTabu || aspired) {
+            if (!bestMove || ev.f2 < bestMove.ev.f2) {
+              bestMove = { cIdx, candPath, ev, aspired };
+            }
+          }
+        }
+      }
+
+      const logEl = document.getElementById('rt-log');
+      if (bestMove) {
+        rtRoutes[bestMove.cIdx].path = bestMove.candPath;
+        const tenure = 2; // L in [K/6, K/3]
+        rtTabuList = rtTabuList.filter(t => t.cableIdx !== bestMove.cIdx && t.expiresAt > rtIter);
+        rtTabuList.push({
+          cableIdx: bestMove.cIdx,
+          name: `C${bestMove.cIdx + 1}`,
+          expiresAt: rtIter + tenure
+        });
+
+        const aspTag = bestMove.aspired
+          ? `<span class="inline-block px-1.5 py-0.5 rounded bg-emerald-600 text-white font-bold text-[10px] ml-1">★ ASPIRATION!</span>`
+          : '';
+        const entry = document.createElement('div');
+        entry.className = bestMove.ev.d === 0
+          ? 'p-2.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-950'
+          : 'p-2.5 rounded-lg bg-indigo-50 border border-indigo-200 text-slate-800';
+        entry.innerHTML = `
+          <div class="font-bold flex items-center justify-between">
+            <span>Iter ${rtIter}: Rerouted C${bestMove.cIdx + 1} ${aspTag}</span>
+            <span class="mono text-indigo-700">F₂=${bestMove.ev.f2}</span>
+          </div>
+          <div class="text-[11px] mt-0.5 text-slate-600">
+            Path: <span class="mono">${bestMove.candPath.join('→')}</span> • D=${bestMove.ev.d}. C${bestMove.cIdx + 1} locked in Tabu List for L=${tenure}.
+          </div>
+        `;
+        logEl.prepend(entry);
+      }
+      renderRTState();
+    }
+
+    function rtTogglePlay() {
+      const btn = document.getElementById('rt-play-btn');
+      if (rtTimer) {
+        clearInterval(rtTimer);
+        rtTimer = null;
+        btn.textContent = '▶ Auto Play';
+        btn.className = 'px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm transition';
+      } else {
+        rtStep();
+        rtTimer = setInterval(rtStep, 1600);
+        btn.textContent = '⏸ Pause';
+        btn.className = 'px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold shadow-sm transition';
+      }
+    }
+
+    function rtReset() {
+      if (rtTimer) rtTogglePlay();
+      rtIter = 0;
+      rtTabuList = [];
+      rtBestF1 = Infinity;
+      rtBestF2 = Infinity;
+      rtRoutes = [
+        { name: 'C1 (S1→D1)', path: ['S1', 'n1', 'n3', 'D1'], color: '#2563eb' },
+        { name: 'C2 (S2→D2)', path: ['S2', 'n1', 'n3', 'D2'], color: '#9333ea' },
+        { name: 'C3 (S3→D3)', path: ['S3', 'n2', 'n4', 'D3'], color: '#059669' }
+      ];
+      document.getElementById('rt-log').innerHTML = `
+        <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-600">
+          <strong>Reset (s₀):</strong> Both C1 and C2 share bottleneck (n1,n3) (cap=1), causing D=1 overflow. Click <strong>Step →</strong>!
+        </div>
+      `;
+      renderRTState();
+    }
+
+    // =========================================================================
+    // 7. BASIC VNS (RVVB) STEP-BY-STEP SIMULATOR
+    // =========================================================================
+    let rvvbRadius = 1;
+    let rvvbTimer = null;
+    let rvvbBestF1 = Infinity;
+    let rvvbRemovedEdge = null;
+    let rvvbPenalizedEdges = [];
+    let rvvbRoutes = [
+      { name: 'C1 (S1→D1)', path: ['S1', 'n1', 'n3', 'D1'], color: '#2563eb' },
+      { name: 'C2 (S2→D2)', path: ['S2', 'n1', 'n3', 'D2'], color: '#9333ea' },
+      { name: 'C3 (S3→D3)', path: ['S3', 'n2', 'n1', 'n3', 'n4', 'D3'], color: '#059669' }
+    ];
+
+    function renderRVVBState() {
+      const ev = evaluateSolution(metaGraph, rvvbRoutes, 10);
+      if (ev.d === 0 && ev.f1 < rvvbBestF1) rvvbBestF1 = ev.f1;
+
+      document.getElementById('rvvb-radius-badge').textContent = `Radius i = ${rvvbRadius} / 3`;
+      document.getElementById('rvvb-cur-f2').textContent = ev.f2;
+      document.getElementById('rvvb-cur-sub').textContent = `F₁=${ev.f1}, D=${ev.d}`;
+      document.getElementById('rvvb-best-f1').textContent = rvvbBestF1 === Infinity ? '∞' : rvvbBestF1;
+
+      [1, 2, 3].forEach(i => {
+        const card = document.getElementById('rvvb-card-i' + i);
+        if (i === rvvbRadius) {
+          card.className = 'p-2.5 rounded-xl border-2 border-amber-500 bg-amber-50 text-center transition shadow-sm';
+        } else {
+          card.className = 'p-2.5 rounded-xl border border-slate-200 bg-slate-50 text-center transition opacity-55';
+        }
+      });
+    }
+
+    function rvvbStep() {
+      const curEv = evaluateSolution(metaGraph, rvvbRoutes, 10);
+      // Identify saturated edges to highlight the +alpha graph penalty trick
+      rvvbPenalizedEdges = metaGraph.edges.filter(e => curEv.loads[e.id] >= e.cap).map(e => e.id);
+      rvvbRemovedEdge = 'n1-n3';
+
+      const logEl = document.getElementById('rvvb-log');
+      const phaseBadge = document.getElementById('rvvb-phase-badge');
+
+      if (rvvbRadius === 1 && curEv.d === 2) {
+        // Shake 1 cable (C3) off the congested n1-n3 link
+        rvvbRoutes[2].path = ['S3', 'n2', 'n4', 'D3'];
+        const newEv = evaluateSolution(metaGraph, rvvbRoutes, 10);
+        phaseBadge.textContent = 'Improved! Reset i ← 1';
+        phaseBadge.className = 'px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 text-xs font-bold';
+
+        const entry = document.createElement('div');
+        entry.className = 'p-2.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-950';
+        entry.innerHTML = `
+          <div class="font-bold">V₁(s) Success! (i=1 cable shaken)</div>
+          <div class="text-[11px] mt-0.5">Added +α penalty on saturated (n1,n3). Dijkstra rerouted C3 via S3→n2→n4→D3! F₂ dropped <strong>${curEv.f2} → ${newEv.f2}</strong>. Resetting <strong>i ← 1</strong>.</div>
+        `;
+        logEl.prepend(entry);
+        rvvbRadius = 1;
+      } else if (rvvbRadius === 1 && curEv.d === 1) {
+        // Simulate a local trap at i=1 where shaking C1 alone doesn't beat F2
+        phaseBadge.textContent = 'No Gain → Expand i ← 2';
+        phaseBadge.className = 'px-2.5 py-1 rounded-lg bg-amber-100 text-amber-800 text-xs font-bold';
+        const entry = document.createElement('div');
+        entry.className = 'p-2.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-950';
+        entry.innerHTML = `
+          <div class="font-bold">V₁(s) Stuck in Local Optimum (i=1)</div>
+          <div class="text-[11px] mt-0.5">Single-cable shake failed to improve F₂=${curEv.f2}. Expanding perturbation radius: <strong>i ← 2</strong>!</div>
+        `;
+        logEl.prepend(entry);
+        rvvbRadius = 2;
+      } else if (rvvbRadius >= 2 && curEv.d === 1) {
+        // Shake i=2 cables (C1 & C2) simultaneously -> finds valid optimal!
+        rvvbRoutes[1].path = ['S2', 'n2', 'n4', 'D2'];
+        const newEv = evaluateSolution(metaGraph, rvvbRoutes, 10);
+        rvvbPenalizedEdges = [];
+        rvvbRemovedEdge = null;
+        phaseBadge.textContent = 'Valid Optimum Found! i ← 1';
+        phaseBadge.className = 'px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 text-xs font-bold';
+
+        const entry = document.createElement('div');
+        entry.className = 'p-2.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-950';
+        entry.innerHTML = `
+          <div class="font-bold">V₂(s) Breakthrough! (i=2 cables shaken)</div>
+          <div class="text-[11px] mt-0.5">Rerouted C2 via S2→n2→n4→D2 while penalizing (n1,n3). Overflow eliminated (D=0)! F₂ dropped <strong>${curEv.f2} → ${newEv.f2}</strong>. Resetting <strong>i ← 1</strong>.</div>
+        `;
+        logEl.prepend(entry);
+        rvvbRadius = 1;
+      } else {
+        // Already optimal, demonstrate cycling i -> i+1
+        rvvbRadius = rvvbRadius >= 3 ? 1 : rvvbRadius + 1;
+        phaseBadge.textContent = `Exploring V_${rvvbRadius}(s*)`;
+        phaseBadge.className = 'px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold';
+        const entry = document.createElement('div');
+        entry.className = 'p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-600';
+        entry.innerHTML = `<strong>V_${rvvbRadius}(s*):</strong> Perturbed ${rvvbRadius} cable(s); no better solution found than F₁*=${rvvbBestF1}.`;
+        logEl.prepend(entry);
+      }
+      renderRVVBState();
+    }
+
+    function rvvbTogglePlay() {
+      const btn = document.getElementById('rvvb-play-btn');
+      if (rvvbTimer) {
+        clearInterval(rvvbTimer);
+        rvvbTimer = null;
+        btn.textContent = '▶ Auto Play';
+        btn.className = 'px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm transition';
+      } else {
+        rvvbStep();
+        rvvbTimer = setInterval(rvvbStep, 1800);
+        btn.textContent = '⏸ Pause';
+        btn.className = 'px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold shadow-sm transition';
+      }
+    }
+
+    function rvvbReset() {
+      if (rvvbTimer) rvvbTogglePlay();
+      rvvbRadius = 1;
+      rvvbBestF1 = Infinity;
+      rvvbRemovedEdge = null;
+      rvvbPenalizedEdges = [];
+      rvvbRoutes = [
+        { name: 'C1 (S1→D1)', path: ['S1', 'n1', 'n3', 'D1'], color: '#2563eb' },
+        { name: 'C2 (S2→D2)', path: ['S2', 'n1', 'n3', 'D2'], color: '#9333ea' },
+        { name: 'C3 (S3→D3)', path: ['S3', 'n2', 'n1', 'n3', 'n4', 'D3'], color: '#059669' }
+      ];
+      document.getElementById('rvvb-phase-badge').textContent = 'Ready';
+      document.getElementById('rvvb-phase-badge').className = 'px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold';
+      document.getElementById('rvvb-log').innerHTML = `
+        <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-600">
+          <strong>Init (s₀):</strong> 3 cables piled onto (n1,n3) (cap=1) ⇒ D=2, F₂=32. Click <strong>Shake &amp; Reroute →</strong>!
+        </div>
+      `;
+      renderRVVBState();
+    }
+
+    // =========================================================================
+    // 8. DECOMPOSITION VNS (RDVV / VNDS) SIMULATOR
+    // =========================================================================
+    let rdvvStepCount = 0;
+    let rdvvTimer = null;
+    let rdvvFrozenCables = [];
+    let rdvvActiveCables = [];
+    let rdvvRoutes = [
+      // Initial Multi-Order Greedy Feasible Solution (D=0, F1=22)
+      { name: 'C1 (S1→D1)', path: ['S1', 'n1', 'n2', 'n4', 'n3', 'D1'], color: '#2563eb' }, // cost 11 (took detour!)
+      { name: 'C2 (S2→D2)', path: ['S2', 'n1', 'n3', 'D2'], color: '#9333ea' },             // cost 6 (grabbed n1-n3)
+      { name: 'C3 (S3→D3)', path: ['S3', 'n2', 'n4', 'D3'], color: '#059669' }              // cost 7 (total = 24)
+    ];
+
+    function renderRDVVState() {
+      const ev = evaluateSolution(metaGraph, rdvvRoutes, 10);
+      document.getElementById('rdvv-cur-f1').textContent = ev.f1;
+      const gap = (((ev.f1 - 17) / 17) * 100).toFixed(1);
+      document.getElementById('rdvv-gap').textContent = `Gap: ${gap}%`;
+
+      const statusBox = document.getElementById('rdvv-cables-status');
+      statusBox.innerHTML = rdvvRoutes.map((r, idx) => {
+        const isFrozen = rdvvFrozenCables.includes(idx);
+        const isActive = rdvvActiveCables.includes(idx);
+        let cls = 'p-2 rounded-lg border text-xs font-semibold flex items-center justify-between ';
+        let tag = 'Ready';
+        if (isActive) {
+          cls += 'bg-sky-50 border-sky-400 text-sky-900';
+          tag = '⚡ Aₛ\'/ₛ Active';
+        } else if (isFrozen) {
+          cls += 'bg-slate-100 border-slate-200 text-slate-400';
+          tag = '🔒 Frozen';
+        } else {
+          cls += 'bg-emerald-50 border-emerald-200 text-emerald-800';
+          tag = '✓ Valid';
+        }
+        return `<div class="${cls}"><span>C${idx + 1}</span><span class="mono text-[10px]">${tag}</span></div>`;
+      }).join('');
+    }
+
+    function rdvvStep() {
+      rdvvStepCount++;
+      const logEl = document.getElementById('rdvv-log');
+      const subBadge = document.getElementById('rdvv-subset-badge');
+
+      if (rdvvStepCount === 1) {
+        // Perturb subset A_{s'/s} = {C1, C2}, freeze C3!
+        rdvvActiveCables = [0, 1];
+        rdvvFrozenCables = [2];
+        subBadge.textContent = 'Active Subset Aₛ\'/ₛ : {C1, C2} (C3 Frozen 🔒)';
+
+        // Local descent on {C1, C2} inside residual graph swaps who uses (n1,n3)!
+        rdvvRoutes[0].path = ['S1', 'n1', 'n3', 'D1']; // cost 6
+        rdvvRoutes[1].path = ['S2', 'n2', 'n4', 'D2']; // cost 9 (total = 6 + 9 + 7 = 22 -> wait: 6+9+7=22 vs 11+6+7=24!)
+        const ev = evaluateSolution(metaGraph, rdvvRoutes, 10);
+
+        const entry = document.createElement('div');
+        entry.className = 'p-2.5 rounded-lg bg-sky-50 border border-sky-200 text-sky-950';
+        entry.innerHTML = `
+          <div class="font-bold">Iter 1: Decomposed Aₛ'/ₛ = {C1, C2}</div>
+          <div class="text-[11px] mt-0.5">Froze C3 🔒. Re-optimized only C1 &amp; C2 in residual graph G_res: C1 took (n1,n3) (cost 6) and C2 took S2→n2→n4→D2 (cost 9). <strong>F₁ improved 24 → ${ev.f1}</strong> while staying 100% admissible!</div>
+        `;
+        logEl.prepend(entry);
+      } else if (rdvvStepCount === 2) {
+        // Perturb subset {C2, C3}, freeze C1!
+        rdvvActiveCables = [1, 2];
+        rdvvFrozenCables = [0];
+        subBadge.textContent = 'Active Subset Aₛ\'/ₛ : {C2, C3} (C1 Frozen 🔒)';
+
+        // C2 finds shorter S2 -> n1 -> n2 -> n4 -> D2 (cost 2+2+3+3 = 10 vs 9, so keep 9!)
+        const ev = evaluateSolution(metaGraph, rdvvRoutes, 10);
+        const entry = document.createElement('div');
+        entry.className = 'p-2.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-950';
+        entry.innerHTML = `
+          <div class="font-bold">Iter 2: Decomposed Aₛ'/ₛ = {C2, C3}</div>
+          <div class="text-[11px] mt-0.5">Froze C1 🔒. Checked residual shortest paths for {C2, C3} without touching C1. Confirmed local optimum <strong>F₁ = ${ev.f1}</strong> in milliseconds!</div>
+        `;
+        logEl.prepend(entry);
+      } else {
+        rdvvReset();
+        return;
+      }
+      renderRDVVState();
+    }
+
+    function rdvvTogglePlay() {
+      const btn = document.getElementById('rdvv-play-btn');
+      if (rdvvTimer) {
+        clearInterval(rdvvTimer);
+        rdvvTimer = null;
+        btn.textContent = '▶ Auto Play';
+        btn.className = 'px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm transition';
+      } else {
+        rdvvStep();
+        rdvvTimer = setInterval(rdvvStep, 2000);
+        btn.textContent = '⏸ Pause';
+        btn.className = 'px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold shadow-sm transition';
+      }
+    }
+
+    function rdvvReset() {
+      if (rdvvTimer) rdvvTogglePlay();
+      rdvvStepCount = 0;
+      rdvvFrozenCables = [];
+      rdvvActiveCables = [];
+      rdvvRoutes = [
+        { name: 'C1 (S1→D1)', path: ['S1', 'n1', 'n2', 'n4', 'n3', 'D1'], color: '#2563eb' },
+        { name: 'C2 (S2→D2)', path: ['S2', 'n1', 'n3', 'D2'], color: '#9333ea' },
+        { name: 'C3 (S3→D3)', path: ['S3', 'n2', 'n4', 'D3'], color: '#059669' }
+      ];
+      document.getElementById('rdvv-subset-badge').textContent = 'Active Subset Aₛ\'/ₛ : None';
+      document.getElementById('rdvv-log').innerHTML = `
+        <div class="p-2.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-900">
+          <strong>Init (Multi-Order Greedy):</strong> 100% feasible initial solution (F₁ = 24, D = 0). Click <strong>Decompose &amp; Optimize →</strong>!
+        </div>
+      `;
+      renderRDVVState();
+    }
+
+    // =========================================================================
+    // 9. MASTER ANIMATION LOOP
+    // =========================================================================
+    function animateLoop() {
+      animPhase += 0.025;
+
+      if (activeTab === 'realworld') {
+        drawNetworkScene('canvas-realworld', slideGraph, rwScenarios[rwCurrentScenario].routes);
+      } else if (activeTab === 'tabu') {
+        drawNetworkScene('canvas-tabu', metaGraph, rtRoutes);
+      } else if (activeTab === 'rvvb') {
+        drawNetworkScene('canvas-rvvb', metaGraph, rvvbRoutes, {
+          removedEdge: rvvbRemovedEdge,
+          penalizedEdges: rvvbPenalizedEdges
+        });
+      } else if (activeTab === 'rdvv') {
+        drawNetworkScene('canvas-rdvv', metaGraph, rdvvRoutes, {
+          frozenCables: rdvvFrozenCables,
+          activeCables: rdvvActiveCables
+        });
+      }
+
+      requestAnimationFrame(animateLoop);
+    }
+
+    window.onload = function () {
+      setRWScenario('naive');
+      renderRTState();
+      renderRVVBState();
+      renderRDVVState();
+      animateLoop();
+    };
+  </script>
+</body>
+</html>

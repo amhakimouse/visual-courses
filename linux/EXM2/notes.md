@@ -103,6 +103,7 @@ Un **compte utilisateur** = une **identité** pour le système + un **environnem
  5. ajouter dans /etc/group
 ```
 
+
 ## le compte root, `su` et les fichiers de configuration des shells
 
 ### Le compte root
