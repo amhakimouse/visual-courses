@@ -90,3 +90,5 @@ $$\text{charge}(e) = \sum_{k: e \in p_k} 1 \le u_e \quad \forall e \in E$$
     3. $p_k$ est remplacé par le nouveau plus court chemin pour le câble $k$ dans ce graphe pénalisé.
         
 - **Exploration Partielle** : Dans chaque voisinage $V_i(s)$, l'algorithme ne visite qu'un sous-ensemble de voisins générés aléatoirement. Un changement d'état est accepté uniquement si $F_2(s') < F_2(s)$.
+
+
