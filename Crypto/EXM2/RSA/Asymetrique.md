@@ -2,16 +2,16 @@
 
 1. **Suite Super-Croissante (Clé Privée) :** $S = (s_1, s_2, \dots, s_n)$ où chaque terme est strictement supérieur à la somme des précédents ($\sum_{j=1}^{i-1} s_j < s_i$).
     
-2. **Choix des Paramètres :** Un module $M > \sum s_i$ et un multiplicateur $A$ tel que $\operatorname{pgcd}(A, M) = 1$.
+2. **Choix des Paramètres :** Un module $M > \sum s_i$ et un multiplicateur, Il faut choisir un entier $A$ tel que $1 \le A < M$ tel que $\operatorname{pgcd}(A, M) = 1$.
     
-3. **Clé Publique :** $A_{\text{pub}} = (a_1, a_2, \dots, a_n)$ avec $a_i = (A \cdot s_i) \bmod M$.
+3. **Clé Publique :** $K_{\text{pub}} = (a_1, a_2, \dots, a_n)$ avec $a_i = (A \cdot s_i) \bmod M$.
     
 
 ### Opérations
 
 - **Chiffrement :** Pour un message binaire $m = (m_1, m_2, \dots, m_n)_2$ :
     
-    $$C = \sum_{i=1}^{n} m_i \cdot a_i$$
+    $$C_i = \sum_{j=1}^{n} m_j \cdot a_j$$
     
 - **Déchiffrement :**
     
@@ -52,3 +52,4 @@ $$\begin{cases} x \equiv a_1 \pmod{m_1} \\ x \equiv a_2 \pmod{m_2} \\ \vdots \\ 
 4. Solution unique modulo $M$ :
     
     $$x = \left( \sum_{i=1}^{k} a_i \cdot M_i \cdot y_i \right) \bmod M$$
+

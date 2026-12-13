@@ -89,6 +89,7 @@ Calculer **$\{02\} \cdot \{87\}$**
 ### Multiplication par $\{03\}$
 $$\{03\} \cdot A = (\{02\} \oplus \{01\}) \cdot A = \text{xtime}(A) \oplus A$$
 
+$\{A3\} = (1010\,0011)_2 = \{80\} \oplus \{20\} \oplus \{02\} \oplus \{01\}$
 
 # La Transformation `SubBytes`
 

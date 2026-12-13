@@ -137,3 +137,99 @@ public class TestDataStream {
     }
 }
 ```
+
+
+## PreparedStatement , Interface et Son Implementation
+
+**`PreparedStatement`** précompile la requête SQL avec des marqueurs `?` et injecte les valeurs typées (`setInt`, `setString`, `setDouble`), ce qui protège contre les injections SQL
+
+**executeUpdate()** renvoie un `int` indiquant le nombre de lignes affectées (ex: `1` si l'insertion ou la mise à jour a réussi, `0` si l'ID à modifier n'existe pas).
+
+Lorsqu'on insère un produit dont la clé primaire (`id`) existe déjà en base, le SGBD rejette la requête et lève une **`SQLIntegrityConstraintViolationException`**
+
+`SELECT ET DELETE EXAMPLE`
+```java
+// 1. L'Interface DAO (uniquement les signatures des méthodes)
+public interface EntiteDao {
+    Set<Entite> selectAll();
+    void delete(String clePrimaire);
+}
+
+// 2. L'Implémentation JDBC
+public class EntiteDaoImpl implements EntiteDao {
+    private Connection getConnection() throws SQLException {
+        return DriverManager.getConnection("jdbc:mysql://localhost:3306/ma_base", "root", "");
+    }
+
+    @Override
+    public Set<Entite> selectAll() {
+        Set<Entite> set = new HashSet<>();
+        String sql = "SELECT * FROM table_entite";
+        try (Connection conn = getConnection();
+             Statement stmt = conn.createStatement();
+             ResultSet rs = stmt.executeQuery(sql)) {
+            while (rs.next()) {
+                // Extraire les colonnes avec rs.getString("col") / rs.getInt("col")
+                rs.getString("col");
+                rs.getInt("col2");
+                // Ajouter l'objet au Set
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return set;
+    }
+
+    @Override
+    public void delete(String id) {
+        String sql = "DELETE FROM table_entite WHERE id = ?";
+        try (Connection conn = getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, id); // Remplace le 1er '?'
+            ps.executeUpdate();  // Exécute INSERT / UPDATE / DELETE
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+    }
+}
+```
+
+`INSERT` / `UPDATE`
+
+```java
+// 1. Insertion avec gestion de clé primaire dupliquée
+
+    private Connection getConnection() throws SQLException {
+        return DriverManager.getConnection(url, root, pass);
+    }
+@Override
+public int add(Entite e) {
+    String sql = "INSERT INTO table_entite (col1, col2) VALUES (?, ?)";
+    try (Connection conn = getConnection();
+         PreparedStatement ps = conn.prepareStatement(sql)) {
+        ps.setInt(1, e.getCol1());
+        ps.setString(2, e.getCol2());
+        return ps.executeUpdate(); // Retourne 1 si inséré
+    } catch (SQLIntegrityConstraintViolationException ex) {
+        System.err.println("Erreur : ID déjà existant !");
+        return 0; // Ou -1 selon convention choisie
+    } catch (SQLException ex) {
+        ex.printStackTrace();
+        return -1;
+    }
+}
+
+// 2. Mise à jour (UPDATE)
+public int update(Entite e) {
+    String sql = "UPDATE table_entite SET col2 = ? WHERE col1 = ?";
+    try (Connection conn = getConnection();
+         PreparedStatement ps = conn.prepareStatement(sql)) {
+        ps.setString(1, e.getCol2());
+        ps.setInt(2, e.getCol1()); // La clause WHERE est toujours le dernier '?'
+        return ps.executeUpdate();  // Retourne le nombre de lignes modifiées
+    } catch (SQLException ex) {
+        ex.printStackTrace();
+        return -1;
+    }
+}
+```

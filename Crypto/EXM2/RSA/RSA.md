@@ -125,3 +125,30 @@ Pour calculer $3314^{11} \bmod 11023$ sans calculatrice scientifique géante, on
 |**Bloc 6**|`u?`|`2066`|$2066^{11} \bmod 11023 = \mathbf{2253}$|$2253^{5891} \bmod 11023 = \mathbf{2066}$|
 
 ![[Pasted image 20261209155825.png]]
+
+## Échange de Clés de Diffie-Hellman
+
+ce protocole permet à deux utilisateurs (Alice et Bob) de **construire un secret  K** sur un canal public non sécurisé, sans jamais transmettre cette clé sur le réseau.
+
+Deux paramètres globaux publics sont fixés au départ : un grand nombre premier **$q$** et une racine primitive **$\alpha < q$** _(notés respectivement $n$ et $g$ dans certaines diapositives)_.
+
+| **Étape**                        | **Alice (Utilisateur A)**                             | **Canal Public (Échange)**                                                      | **Bob (Utilisateur B)**                               |
+| -------------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| **1. Clé Privée** _(secrète)_    | Choisit un entier aléatoire $X_A < q$ _(ou $a$)_      | —                                                                               | Choisit un entier aléatoire $X_B < q$ _(ou $b$)_      |
+| **2. Clé Publique** _(calculée)_ | $Y_A = \alpha^{X_A} \bmod q$ _(ou $A = g^a \bmod n$)_ | $\xrightarrow{\quad Y_A \quad}$<br><br>  <br><br>$\xleftarrow{\quad Y_B \quad}$ | $Y_B = \alpha^{X_B} \bmod q$ _(ou $B = g^b \bmod n$)_ |
+| **3. Secret Partagé $K$**        | $K = (Y_B)^{X_A} \bmod q$                             | —                                                                               | $K = (Y_A)^{X_B} \bmod q$                             |
+
+- **Preuve de l'égalité du secret :**
+$$K_A = (Y_B)^{X_A} \bmod q = \left(\alpha^{X_B}\right)^{X_A} \bmod q = \alpha^{X_A \cdot X_B} \bmod q = \left(\alpha^{X_A}\right)^{X_B} \bmod q = (Y_A)^{X_B} \bmod q = K_B$$![[Pasted image 20261213160400.png]]
+
+## Chiffrement Asymétrique d'ElGamal
+
+| **Phase**                          | **Étapes & Formules Mathématiques**                                                                                                                                                                                                                      | **Rôle des Variables**                                                            |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| **1. Génération des clés (Alice)** | • Choisir un grand nombre premier **$q$** et une racine primitive **$\alpha < q$**<br><br>• Choisir aléatoirement la clé privée **$X_A$** telle que $1 < X_A < q - 1$<br><br>• Calculer **$Y_A = \alpha^{X_A} \bmod q$**                                 | **Clé publique :** $PU = \{q, \alpha, Y_A\}$<br><br>**Clé privée :** $PR = X_A$   |
+| **2. Chiffrement (Bob)**           | Pour un message clair **$M < q$** :<br><br>• Choisir un entier aléatoire **$k$** tel que $1 < k < q - 1$<br><br>• Calculer la clé de session **$K = (Y_A)^k \bmod q$**<br><br>• Calculer **$C_1 = \alpha^k \bmod q$** et **$C_2 = (K \cdot M) \bmod q$** | **Cryptogramme :** $(C_1, C_2)$<br><br>_(Masque $M$ par multiplication avec $K$)_ |
+| **3. Déchiffrement (Alice)**       | • Reconstituer **$K = (C_1)^{X_A} \bmod q$**<br><br>• Calculer l'inverse modulaire **$K^{-1} \bmod q$**<br><br>• Extraire le message **$M = (C_2 \cdot K^{-1}) \bmod q$**                                                                                | Retrouve le message clair **$M$**                                                 |
+
+- **Preuve de fonctionnement :**
+    
+    $$C_1^{X_A} \equiv \left(\alpha^k\right)^{X_A} \equiv \left(\alpha^{X_A}\right)^k \equiv Y_A^k \equiv K \pmod q \implies C_2 \cdot K^{-1} \equiv (K \cdot M) \cdot K^{-1} \equiv M \pmod q$$
