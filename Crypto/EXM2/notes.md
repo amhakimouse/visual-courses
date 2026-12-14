@@ -50,3 +50,29 @@ Utilise $a^{2p} - 1 = (a^p - 1)(a^p + 1)$ et $a^2 - 1 = (a - 1)(a + 1)$.
 
 $$n = \frac{(a^p - 1)(a^p + 1)}{(a - 1)(a + 1)} = \underbrace{\left(\frac{a^p - 1}{a - 1}\right)}_{A} \times \underbrace{\left(\frac{a^p + 1}{a + 1}\right)}_{B} \ \  \ =>n = A \times B \ \ \ \ d'ou \ n \ est \ composé$$
 
+# Confidentialité vs Signature
+
+1. **Confidentialité (Chiffrement) $\rightarrow$ Clé du RÉCEPTEUR (Bob) :**
+    
+    - _Logique :_ N'importe qui peut m'écrire, mais **moi seul (Bob)** dois pouvoir lire.
+
+    - **Chiffrer :** Clé **publique** de Bob ($PU_{\text{Bob}}$) $\rightarrow C = M^{e_B} \bmod n_B$. 
+    - $C = E(PU_{Bob}, M)$
+        
+    - **Déchiffrer :** Clé **privée** de Bob ($PR_{\text{Bob}}$) $\rightarrow M = C^{d_B} \bmod n_B$.
+    - $M = D(PR_{Bob}, C)$
+    
+2. **Authentification / Intégrité (Signature) $\rightarrow$ Clé de l'ÉMETTEUR (Alice) :**
+    
+    - _Logique :_ **Moi seule (Alice)** dois pouvoir produire cette signature, mais tout le monde doit pouvoir la vérifier.
+        
+    - **Signer :** Clé **privée** d'Alice ($PR_{\text{Alice}}$) $\rightarrow S = M^{d_A} \bmod n_A$ _(ou sur le condensat $H(M)$)_. $S = E(PR_{Alice}, M)$
+        
+    - $BoB$ **Vérifier :** avec Clé **publique** d'Alice ($PU_{\text{Alice}}$) $\rightarrow M = S^{e_{A}} \bmod n_A$.
+    - $M = D(PU_{Alice}, S)$
+        
+3. **Chiffré ET Signé $\rightarrow$ Règle de l'oignon (On ouvre dans l'ordre inverse de la fermeture) :**
+    
+    - **Alice (Envoi) :** Elle **signe d'abord** avec sa clé privée ($PR_{\text{Alice}}$), puis **chiffre le tout** avec la clé publique de Bob ($PU_{\text{Bob}}$).
+        
+    - **Bob (Réception) :** Il **déchiffre d'abord** l'enveloppe externe avec sa clé privée ($PR_{\text{Bob}}$), puis **vérifie la signature** interne avec la clé publique d'Alice ($PU_{\text{Alice}}$).

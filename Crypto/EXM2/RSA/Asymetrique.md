@@ -1,3 +1,6 @@
+
+# Merkle-hellman
+
 ### Construction des Clés
 
 1. **Suite Super-Croissante (Clé Privée) :** $S = (s_1, s_2, \dots, s_n)$ où chaque terme est strictement supérieur à la somme des précédents ($\sum_{j=1}^{i-1} s_j < s_i$).
